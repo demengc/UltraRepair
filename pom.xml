@@ -6,7 +6,7 @@
 
   <groupId>dev.demeng</groupId>
   <artifactId>ultrarepair</artifactId>
-  <version>4.4.3</version>
+  <version>4.5.0</version>
   <packaging>jar</packaging>
 
   <name>UltraRepair</name>
@@ -28,10 +28,6 @@
       <id>jitpack.io</id>
       <url>https://jitpack.io</url>
     </repository>
-    <repository>
-      <id>CodeMC</id>
-      <url>https://repo.codemc.org/repository/maven-public</url>
-    </repository>
   </repositories>
 
   <dependencies>
@@ -46,17 +42,17 @@
       <artifactId>VaultAPI</artifactId>
       <version>1.7</version>
       <scope>provided</scope>
+      <exclusions>
+        <exclusion>
+          <groupId>org.bukkit</groupId>
+          <artifactId>bukkit</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
     <dependency>
       <groupId>dev.demeng.pluginbase</groupId>
       <artifactId>pluginbase-core</artifactId>
       <version>1.38.3</version>
-      <scope>compile</scope>
-    </dependency>
-    <dependency>
-      <groupId>io.github.bananapuncher714</groupId>
-      <artifactId>nbteditor</artifactId>
-      <version>8.0.2</version>
       <scope>compile</scope>
     </dependency>
     <dependency>
@@ -76,6 +72,12 @@
       <artifactId>lombok</artifactId>
       <version>1.18.42</version>
       <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>6.1.3</version>
+      <scope>test</scope>
     </dependency>
   </dependencies>
 
@@ -97,6 +99,11 @@
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.7.0</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-shade-plugin</artifactId>
         <version>3.6.1</version>
         <executions>
@@ -112,10 +119,6 @@
                 <relocation>
                   <pattern>dev.demeng.pluginbase</pattern>
                   <shadedPattern>dev.demeng.ultrarepair.shaded.pluginbase</shadedPattern>
-                </relocation>
-                <relocation>
-                  <pattern>io.github.bananapuncher714.nbteditor</pattern>
-                  <shadedPattern>dev.demeng.ultrarepair.shaded.nbteditor</shadedPattern>
                 </relocation>
                 <relocation>
                   <pattern>org.bstats</pattern>

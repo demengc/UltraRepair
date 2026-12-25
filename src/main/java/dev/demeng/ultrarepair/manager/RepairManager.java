@@ -31,7 +31,6 @@ import dev.demeng.pluginbase.Sounds;
 import dev.demeng.pluginbase.lib.xseries.XSound;
 import dev.demeng.pluginbase.text.Text;
 import dev.demeng.ultrarepair.UltraRepair;
-import io.github.bananapuncher714.nbteditor.NBTEditor;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -51,8 +50,6 @@ public class RepairManager {
 
   private static final String COOLDOWN_BYPASS_PERMISSION = "ultrarepair.bypass.cooldown";
   private static final String COST_BYPASS_PERMISSION = "ultrarepair.bypass.cost";
-
-  private static final String EXCLUDE_NBT_TAG = "ultrarepair:exclude";
 
   private record CostException(Material material, String name, List<String> lore,
                                Integer customModelData, Map<Enchantment, Integer> enchants,
@@ -204,33 +201,20 @@ public class RepairManager {
   }
 
   public boolean hasExclusionTag(ItemStack stack) {
-    if (stack == null || stack.getType() == Material.AIR) {
-      return false;
-    }
-
-    return NBTEditor.contains(stack, NBTEditor.CUSTOM_DATA, EXCLUDE_NBT_TAG);
+    return stack != null && stack.getType() != Material.AIR && ExclusionTag.isPresent(stack);
   }
 
   public ItemStack addExclusionTag(ItemStack stack) {
 
-    if (stack == null
-        || stack.getType() == Material.AIR
-        || NBTEditor.contains(stack, NBTEditor.CUSTOM_DATA, EXCLUDE_NBT_TAG)) {
+    if (stack == null || stack.getType() == Material.AIR || hasExclusionTag(stack)) {
       return stack;
     }
 
-    return NBTEditor.set(stack, true, NBTEditor.CUSTOM_DATA, EXCLUDE_NBT_TAG);
+    return ExclusionTag.add(stack);
   }
 
   public ItemStack removeExclusionTag(ItemStack stack) {
-
-    if (stack == null
-        || stack.getType() == Material.AIR
-        || !NBTEditor.contains(stack, NBTEditor.CUSTOM_DATA, EXCLUDE_NBT_TAG)) {
-      return stack;
-    }
-
-    return NBTEditor.set(stack, NBTEditor.DELETE, NBTEditor.CUSTOM_DATA, EXCLUDE_NBT_TAG);
+    return hasExclusionTag(stack) ? ExclusionTag.remove(stack) : stack;
   }
 
   public boolean hasAnyRepairable(Player p) {
