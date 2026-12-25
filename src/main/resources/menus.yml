@@ -20,9 +20,9 @@ confirm-hand:
   size: 45
   # Available placeholders for button names and lore: %cost%, %cooldown%
   # The text used for %cost% if the player has the cost bypass permission.
-  bypassed-cost-placeholder: "0 &e(Cost Bypassed)"
+  bypassed-cost-placeholder: "0 &e(Bypassed)"
   # The text used for %cooldown% if the player has the cooldown bypass permission.
-  bypassed-cooldown-placeholder: "0 seconds &e(Cooldown Bypassed)"
+  bypassed-cooldown-placeholder: "0 seconds &e(Bypassed)"
   # The confirm button.
   confirm:
     # The slots the button will be placed in. (First slot = 1)
@@ -42,10 +42,9 @@ confirm-hand:
     name: "&a&lConfirm Repair Hand"
     # The lore of the button.
     lore:
-      - "&7&m-----------------------------------"
-      - "&aCost: &f$%cost%"
-      - "&aCooldown: &f%cooldown%"
-      - "&7&m-----------------------------------"
+      - ""
+      - "&7Cost: &f$%cost%"
+      - "&7Cooldown: &f%cooldown%"
   # The cancel button.
   cancel:
     slots:
@@ -61,10 +60,9 @@ confirm-hand:
     material: "RED_STAINED_GLASS_PANE"
     name: "&c&lCancel Repair Hand"
     lore:
-      - "&7&m-----------------------------------"
-      - "&cCost: &f$%cost%"
-      - "&cCooldown: &f%cooldown%"
-      - "&7&m-----------------------------------"
+      - ""
+      - "&7Cost: &f$%cost%"
+      - "&7Cooldown: &f%cooldown%"
   # Menu fillers (decoration).
   fillers:
     background: "GRAY_STAINED_GLASS_PANE"
@@ -73,8 +71,8 @@ confirm-hand:
 confirm-all:
   title: "Confirm Repair All"
   size: 45
-  bypassed-cost-placeholder: "0 &e(Cost Bypassed)"
-  bypassed-cooldown-placeholder: "0 seconds &e(Cooldown Bypassed)"
+  bypassed-cost-placeholder: "0 &e(Bypassed)"
+  bypassed-cooldown-placeholder: "0 seconds &e(Bypassed)"
   confirm:
     slots:
       - 11
@@ -89,10 +87,9 @@ confirm-all:
     material: "LIME_STAINED_GLASS_PANE"
     name: "&a&lConfirm Repair All"
     lore:
-      - "&7&m-----------------------------------"
-      - "&aCost: &f$%cost%"
-      - "&aCooldown: &f%cooldown%"
-      - "&7&m-----------------------------------"
+      - ""
+      - "&7Cost: &f$%cost%"
+      - "&7Cooldown: &f%cooldown%"
   cancel:
     slots:
       - 15
@@ -107,9 +104,8 @@ confirm-all:
     material: "RED_STAINED_GLASS_PANE"
     name: "&c&lCancel Repair All"
     lore:
-      - "&7&m-----------------------------------"
-      - "&cCost: &f$%cost%"
-      - "&cCooldown: &f%cooldown%"
-      - "&7&m-----------------------------------"
+      - ""
+      - "&7Cost: &f$%cost%"
+      - "&7Cooldown: &f%cooldown%"
   fillers:
     background: "GRAY_STAINED_GLASS_PANE"

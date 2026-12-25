@@ -45,14 +45,14 @@ public class ConfirmMenu extends Menu {
 
     if (bypassingCooldown) {
       cooldownPlaceholder = section.getString("bypassed-cooldown-placeholder",
-          "0 seconds &e(Cooldown Bypassed)");
+          "0 seconds &e(Bypassed)");
     } else {
       cooldownPlaceholder = Time.formatDuration(DurationFormatter.LONG, cooldown);
     }
 
     if (bypassingCost) {
       costPlaceholder = section.getString("bypassed-cost-placeholder",
-          "0 &e(Cost Bypassed)");
+          "0 &e(Bypassed)");
     } else {
       costPlaceholder = String.format("%.2f", cost);
     }
