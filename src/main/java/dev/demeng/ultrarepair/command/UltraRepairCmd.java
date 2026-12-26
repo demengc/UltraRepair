@@ -81,7 +81,7 @@ public class UltraRepairCmd {
   @CommandPermission("ultrarepair.exclude")
   public void runExclude(Player player) {
 
-    final ItemStack hand = player.getItemInHand();
+    final ItemStack hand = player.getInventory().getItemInMainHand();
 
     if (!i.getRepairManager().isPotentiallyRepairable(hand)) {
       Text.tell(player, i.getMessages().getString("exclude-invalid"));
@@ -93,7 +93,7 @@ public class UltraRepairCmd {
       return;
     }
 
-    player.setItemInHand(i.getRepairManager().addExclusionTag(hand));
+    player.getInventory().setItemInMainHand(i.getRepairManager().addExclusionTag(hand));
     Text.tell(player, i.getMessages().getString("exclude-success"));
   }
 
@@ -101,7 +101,7 @@ public class UltraRepairCmd {
   @CommandPermission("ultrarepair.exclude")
   public void runUnexclude(Player player) {
 
-    final ItemStack hand = player.getItemInHand();
+    final ItemStack hand = player.getInventory().getItemInMainHand();
 
     if (!i.getRepairManager().isPotentiallyRepairable(hand)) {
       Text.tell(player, i.getMessages().getString("unexclude-invalid"));
@@ -113,7 +113,7 @@ public class UltraRepairCmd {
       return;
     }
 
-    player.setItemInHand(i.getRepairManager().removeExclusionTag(hand));
+    player.getInventory().setItemInMainHand(i.getRepairManager().removeExclusionTag(hand));
     Text.tell(player, i.getMessages().getString("unexclude-success"));
   }
 }

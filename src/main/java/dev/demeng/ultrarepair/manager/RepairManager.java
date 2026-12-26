@@ -24,11 +24,9 @@
 
 package dev.demeng.ultrarepair.manager;
 
-import dev.demeng.pluginbase.Common;
 import dev.demeng.pluginbase.Schedulers;
 import dev.demeng.pluginbase.Services;
 import dev.demeng.pluginbase.Sounds;
-import dev.demeng.pluginbase.lib.xseries.XSound;
 import dev.demeng.pluginbase.text.Text;
 import dev.demeng.ultrarepair.UltraRepair;
 import java.util.ArrayList;
@@ -39,11 +37,12 @@ import java.util.Map.Entry;
 import java.util.Objects;
 import net.milkbowl.vault.economy.Economy;
 import org.bukkit.Material;
-import org.bukkit.Sound;
+import org.bukkit.Registry;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 
 public class RepairManager {
@@ -75,8 +74,13 @@ public class RepairManager {
         }
 
         if (customModelData != null) {
-          if (meta == null || !meta.hasCustomModelData()
-              || meta.getCustomModelData() != customModelData.intValue()) {
+          if (meta == null) {
+            return false;
+          }
+
+          // The config has a single number, which stands for the first float.
+          final List<Float> floats = meta.getCustomModelDataComponent().getFloats();
+          if (floats.isEmpty() || floats.getFirst().intValue() != customModelData) {
             return false;
           }
         }
@@ -101,8 +105,8 @@ public class RepairManager {
   private long allCooldown;
   private double defaultCost;
   private double durabilityCostMultiplier;
-  private Sound handSound;
-  private Sound allSound;
+  private String handSound;
+  private String allSound;
 
   public RepairManager(UltraRepair i) {
     this.i = i;
@@ -123,51 +127,59 @@ public class RepairManager {
         "Cost exceptions section is null");
 
     for (String key : section.getKeys(false)) {
-      final ConfigurationSection entry = Objects.requireNonNull(
-          section.getConfigurationSection(key));
-
-      final Material material = Objects.requireNonNull(
-          Material.matchMaterial(Objects.requireNonNull(entry.getString("material"))),
-          "Invalid material in cost exception: " + key);
-
-      String name = null;
-      if (entry.contains("name")) {
-        name = Text.colorize(Objects.requireNonNull(entry.getString("name")));
+      try {
+        costExceptions.add(parseCostException(
+            Objects.requireNonNull(section.getConfigurationSection(key))));
+      } catch (IllegalArgumentException ex) {
+        i.getLogger().warning("Ignoring cost exception " + key + ": " + ex.getMessage());
       }
-
-      List<String> lore = null;
-      if (entry.contains("lore")) {
-        lore = new ArrayList<>();
-        for (String line : entry.getStringList("lore")) {
-          lore.add(Text.colorize(line));
-        }
-      }
-
-      Integer customModelData = null;
-      if (Common.isServerVersionAtLeast(1, 14) && entry.contains("custom-model-data")) {
-        customModelData = entry.getInt("custom-model-data");
-      }
-
-      Map<Enchantment, Integer> enchants = null;
-      final ConfigurationSection enchantsSection = entry.getConfigurationSection("enchants");
-      if (enchantsSection != null) {
-        enchants = new HashMap<>();
-        for (String enchantKey : enchantsSection.getKeys(false)) {
-          final Enchantment enchantment = Objects.requireNonNull(
-              Enchantment.getByName(enchantKey),
-              "Invalid enchantment in cost exception " + key + ": " + enchantKey);
-          enchants.put(enchantment, enchantsSection.getInt(enchantKey));
-        }
-      }
-
-      costExceptions.add(new CostException(material, name, lore, customModelData, enchants,
-          entry.getDouble("cost")));
     }
 
-    this.handSound = XSound.matchXSound(Objects.requireNonNull(
-        i.getSettings().getString("sound.hand"))).orElse(XSound.BLOCK_ANVIL_USE).parseSound();
-    this.allSound = XSound.matchXSound(Objects.requireNonNull(
-        i.getSettings().getString("sound.all"))).orElse(XSound.BLOCK_ANVIL_USE).parseSound();
+    this.handSound = i.getSettings().getString("sound.hand");
+    this.allSound = i.getSettings().getString("sound.all");
+  }
+
+  private static CostException parseCostException(ConfigurationSection entry) {
+
+    final String materialName = Objects.requireNonNull(entry.getString("material"));
+    final Material material = Material.matchMaterial(materialName);
+    if (material == null) {
+      throw new IllegalArgumentException("Invalid material: " + materialName);
+    }
+
+    String name = null;
+    if (entry.contains("name")) {
+      name = Text.colorize(Objects.requireNonNull(entry.getString("name")));
+    }
+
+    List<String> lore = null;
+    if (entry.contains("lore")) {
+      lore = new ArrayList<>();
+      for (String line : entry.getStringList("lore")) {
+        lore.add(Text.colorize(line));
+      }
+    }
+
+    Integer customModelData = null;
+    if (entry.contains("custom-model-data")) {
+      customModelData = entry.getInt("custom-model-data");
+    }
+
+    Map<Enchantment, Integer> enchants = null;
+    final ConfigurationSection enchantsSection = entry.getConfigurationSection("enchants");
+    if (enchantsSection != null) {
+      enchants = new HashMap<>();
+      for (String enchantKey : enchantsSection.getKeys(false)) {
+        final Enchantment enchantment = Registry.ENCHANTMENT.match(enchantKey);
+        if (enchantment == null) {
+          throw new IllegalArgumentException("Invalid enchantment: " + enchantKey);
+        }
+        enchants.put(enchantment, enchantsSection.getInt(enchantKey));
+      }
+    }
+
+    return new CostException(material, name, lore, customModelData, enchants,
+        entry.getDouble("cost"));
   }
 
   /**
@@ -178,8 +190,7 @@ public class RepairManager {
    */
   public boolean isPotentiallyRepairable(ItemStack stack) {
     return stack != null
-        && stack.getType() != Material.AIR
-        && (!Common.isServerVersionAtLeast(1, 13) || !stack.getType().isAir())
+        && !stack.getType().isAir()
         && !stack.getType().isBlock()
         && !stack.getType().isEdible()
         && stack.getType().getMaxDurability() > 0;
@@ -194,10 +205,9 @@ public class RepairManager {
    * @see #isPotentiallyRepairable(ItemStack)
    */
   public boolean isRepairable(ItemStack stack) {
-    // stack#getDurability() is 0 when the item is not damaged.
     return isPotentiallyRepairable(stack)
         && !hasExclusionTag(stack)
-        && stack.getDurability() != 0;
+        && getDamage(stack) > 0;
   }
 
   public boolean hasExclusionTag(ItemStack stack) {
@@ -286,7 +296,7 @@ public class RepairManager {
       }
     }
 
-    return (cost + (stack.getDurability() * durabilityCostMultiplier)) * stack.getAmount();
+    return (cost + (getDamage(stack) * durabilityCostMultiplier)) * stack.getAmount();
   }
 
   public double calculateInventoryCost(Player p) {
@@ -306,15 +316,15 @@ public class RepairManager {
     cooldowns.put(p, System.currentTimeMillis() + handCooldown);
     Schedulers.sync().runLater(() -> cooldowns.remove(p), handCooldown / 50L);
 
-    final ItemStack stack = p.getItemInHand();
+    final ItemStack stack = p.getInventory().getItemInMainHand();
 
     if (i.isEconomyEnabled()) {
       final Economy eco = Services.get(Economy.class).orElseThrow(NullPointerException::new);
       eco.withdrawPlayer(p, calculateItemCost(p, stack));
     }
 
-    stack.setDurability((short) 0);
-    Sounds.playVanillaToPlayer(p, handSound, 1F, 1F);
+    repair(stack);
+    Sounds.playToPlayer(p, handSound, 1F, 1F);
   }
 
   // Does not check for preconditions.
@@ -330,11 +340,20 @@ public class RepairManager {
 
     for (ItemStack stack : getInventoryContents(p)) {
       if (isRepairable(stack)) {
-        stack.setDurability((short) 0);
+        repair(stack);
       }
     }
 
-    Sounds.playVanillaToPlayer(p, allSound, 1F, 1F);
+    Sounds.playToPlayer(p, allSound, 1F, 1F);
+  }
+
+  private static int getDamage(ItemStack stack) {
+    return stack.getItemMeta() instanceof Damageable meta ? meta.getDamage() : 0;
+  }
+
+  private static void repair(ItemStack stack) {
+    // On Spigot, setting the item meta can drop other data, such as empty attribute modifiers.
+    stack.setDurability((short) 0);
   }
 
   public static boolean isBypassingCost(Player p) {
@@ -351,15 +370,6 @@ public class RepairManager {
     for (ItemStack stack : p.getInventory().getContents()) {
       if (stack != null && stack.getType() != Material.AIR) {
         contents.add(stack);
-      }
-    }
-
-    // MC 1.8's getContents() does not contain armor slots
-    if (!Common.isServerVersionAtLeast(1, 9)) {
-      for (ItemStack stack : p.getInventory().getArmorContents()) {
-        if (stack != null && stack.getType() != Material.AIR) {
-          contents.add(stack);
-        }
       }
     }
 

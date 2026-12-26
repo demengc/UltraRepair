@@ -45,10 +45,10 @@ durability-multiplier: 0.00
 #   cost         - (required) The repair cost to use instead of default-cost.
 #   name         - Display name, supports color codes (&b, &c, etc.).
 #   lore         - List of lore lines, supports color codes.
-#   custom-model-data - Custom model data value (Minecraft 1.14+ only, ignored on older versions).
-#   enchants     - Map of enchantment names to required levels. Uses Bukkit enchantment names
-#                  (e.g. DURABILITY for Unbreaking, DAMAGE_ALL for Sharpness). The item may have
-#                  additional enchantments beyond those listed here.
+#   custom-model-data - Custom model data number.
+#   enchants     - Map of enchantment names to required levels. Uses Minecraft enchantment names
+#                  (e.g. UNBREAKING, SHARPNESS). The item may have additional enchantments beyond
+#                  those listed here.
 cost-exceptions:
   # Simple example: all flint and steel items cost $5 to repair.
   flint-and-steel:
@@ -61,5 +61,5 @@ cost-exceptions:
     name: "&bSpecial Sword"
     custom-model-data: 3
     enchants:
-      DURABILITY: 1
-      DAMAGE_ALL: 3
+      UNBREAKING: 1
+      SHARPNESS: 3

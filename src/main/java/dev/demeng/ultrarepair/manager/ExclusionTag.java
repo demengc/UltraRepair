@@ -24,12 +24,10 @@
 
 package dev.demeng.ultrarepair.manager;
 
-import java.lang.reflect.Field;
+import dev.demeng.pluginbase.data.DataKey;
+import dev.demeng.pluginbase.item.ItemBuilder;
 import java.util.ArrayDeque;
 import java.util.Deque;
-import java.util.Map;
-import org.bukkit.Bukkit;
-import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -37,56 +35,30 @@ import org.bukkit.persistence.PersistentDataType;
 /**
  * Marks items as excluded from repair.
  *
- * <p>Exclusions are stored in the item's persistent data container where available, and as a raw
- * root NBT tag on older servers. Raw tags are recognized on every version, since UltraRepair 4.4.3
- * and older used them everywhere and such items can outlive server upgrades.
+ * <p>Exclusions are stored in the item's persistent data container. UltraRepair 4.4.3 and older
+ * wrote a raw tag at the root of the item's custom data instead, which is still recognized.
  */
 final class ExclusionTag {
 
+  private static final DataKey<Byte> KEY = DataKey.of("exclude", PersistentDataType.BYTE);
+
   private static final String RAW_TAG = "ultrarepair:exclude";
   private static final String CUSTOM_DATA = "minecraft:custom_data";
-
-  private static final boolean HAS_PERSISTENT_DATA = metaHasMethod("getPersistentDataContainer");
-  // Added alongside item components, which replaced root NBT tags in 1.20.5.
-  private static final boolean HAS_COMPONENTS = metaHasMethod("getAsComponentString");
 
   private ExclusionTag() {
   }
 
   static boolean isPresent(ItemStack stack) {
-
     final ItemMeta meta = stack.getItemMeta();
-
-    if (meta == null) {
-      return false;
-    }
-
-    if (HAS_PERSISTENT_DATA) {
-      final Byte value = PersistentTag.get(meta);
-      if (value != null) {
-        return value != 0;
-      }
-    }
-
-    return hasRawTag(meta);
+    final Byte value = KEY.get(meta);
+    return value != null ? value != 0 : hasRawTag(meta.getAsString());
   }
 
   /**
    * Returns a copy of the item with the exclusion added.
    */
   static ItemStack add(ItemStack original) {
-
-    final ItemStack stack = original.clone();
-    final ItemMeta meta = stack.getItemMeta();
-
-    if (HAS_PERSISTENT_DATA) {
-      PersistentTag.set(meta, (byte) 1);
-    } else {
-      getLegacyTags(meta).put(RAW_TAG, createLegacyByteTag());
-    }
-
-    stack.setItemMeta(meta);
-    return stack;
+    return ItemBuilder.create(original).data(KEY, (byte) 1).get();
   }
 
   /**
@@ -95,25 +67,15 @@ final class ExclusionTag {
   static ItemStack remove(ItemStack original) {
 
     final ItemStack stack = original.clone();
-    final ItemMeta meta = stack.getItemMeta();
 
-    if (!HAS_PERSISTENT_DATA) {
-      getLegacyTags(meta).remove(RAW_TAG);
-    } else if (hasRawTag(meta)) {
-      // Deleting raw tags requires server internals on modern versions, so override them instead.
-      PersistentTag.set(meta, (byte) 0);
+    if (hasRawTag(stack.getItemMeta().getAsString())) {
+      // Deleting the raw tag requires server internals, so override it instead.
+      KEY.set(stack, (byte) 0);
     } else {
-      PersistentTag.remove(meta);
+      KEY.remove(stack);
     }
 
-    stack.setItemMeta(meta);
     return stack;
-  }
-
-  private static boolean hasRawTag(ItemMeta meta) {
-    return HAS_COMPONENTS
-        ? hasRawTag(meta.getAsString())
-        : getLegacyTags(meta).containsKey(RAW_TAG);
   }
 
   /**
@@ -175,64 +137,5 @@ final class ExclusionTag {
     }
 
     return false;
-  }
-
-  // Before components, CraftMetaItem kept every root tag it did not recognize in this map.
-  @SuppressWarnings("unchecked")
-  private static Map<String, Object> getLegacyTags(ItemMeta meta) {
-
-    for (Class<?> c = meta.getClass(); c != null; c = c.getSuperclass()) {
-      try {
-        final Field field = c.getDeclaredField("unhandledTags");
-        field.setAccessible(true);
-        return (Map<String, Object>) field.get(meta);
-      } catch (NoSuchFieldException ignored) {
-        // Declared by a superclass.
-      } catch (IllegalAccessException ex) {
-        throw new IllegalStateException("Failed to access item tags", ex);
-      }
-    }
-
-    throw new IllegalStateException("Unsupported item meta: " + meta.getClass().getName());
-  }
-
-  private static Object createLegacyByteTag() {
-
-    final String nmsPackage = Bukkit.getServer().getClass().getPackage().getName()
-        .replace("org.bukkit.craftbukkit", "net.minecraft.server");
-
-    try {
-      return Class.forName(nmsPackage + ".NBTTagByte").getConstructor(byte.class)
-          .newInstance((byte) 1);
-    } catch (ReflectiveOperationException ex) {
-      throw new IllegalStateException("Failed to create item tag", ex);
-    }
-  }
-
-  private static boolean metaHasMethod(String name) {
-    try {
-      ItemMeta.class.getMethod(name);
-      return true;
-    } catch (NoSuchMethodException ex) {
-      return false;
-    }
-  }
-
-  // Separate class so that servers without persistent data never load these types.
-  private static final class PersistentTag {
-
-    private static final NamespacedKey KEY = new NamespacedKey("ultrarepair", "exclude");
-
-    static Byte get(ItemMeta meta) {
-      return meta.getPersistentDataContainer().get(KEY, PersistentDataType.BYTE);
-    }
-
-    static void set(ItemMeta meta, byte value) {
-      meta.getPersistentDataContainer().set(KEY, PersistentDataType.BYTE, value);
-    }
-
-    static void remove(ItemMeta meta) {
-      meta.getPersistentDataContainer().remove(KEY);
-    }
   }
 }

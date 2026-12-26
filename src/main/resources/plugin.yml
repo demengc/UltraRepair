@@ -1,7 +1,7 @@
 name: UltraRepair
 version: ${project.version}
 main: dev.demeng.ultrarepair.UltraRepair
-api-version: 1.13
+api-version: 26.4.1
 softdepend: [ Vault ]
 author: Demeng
 description: Advanced item repairing with per-item customization, costs, cooldowns, and more.

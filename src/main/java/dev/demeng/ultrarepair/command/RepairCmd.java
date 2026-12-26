@@ -61,7 +61,7 @@ public class RepairCmd {
 
     p.closeInventory();
 
-    final ItemStack stack = p.getInventory().getItemInHand();
+    final ItemStack stack = p.getInventory().getItemInMainHand();
 
     if (!i.getRepairManager().isRepairable(stack)) {
       Text.tell(p, i.getMessages().getString("invalid-item"));
